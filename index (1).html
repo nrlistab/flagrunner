@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Flag Runner - Block World</title>
+<meta name="claude:search" content="Block-world runner quiz game about country flags for kids. A Roblox-style character in a yellow hoodie and headphones runs down a studded path and picks the lane with the right flag or country name. Levels for ASEAN, Asia, Europe, Americas, Africa and Oceania, plus a maths mode.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#4aa8ff">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Noto+Color+Emoji&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#4aa8ff;--yl:#f5cd30;--bl:#0d69ac;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;margin:0;background:var(--bg);color:#fff;font-family:'Baloo 2','Noto Color Emoji',system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none}
+canvas{display:block;width:100%;height:100%}
+#hud{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);padding:10px 12px;pointer-events:none;display:none}
+#row{display:flex;justify-content:space-between;font-size:22px;font-weight:800;text-shadow:0 2px 0 #000}
+#q{pointer-events:auto;margin:8px auto 0;max-width:520px;background:#fff;color:#111;border:4px solid #111;border-radius:6px;padding:6px 12px;text-align:center;font-size:24px;font-weight:800;line-height:1.15}
+#msg{position:fixed;left:0;right:0;top:46%;text-align:center;font-size:46px;font-weight:800;pointer-events:none;-webkit-text-stroke:2px #000;text-shadow:0 4px 0 #000}
+#ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:rgba(20,40,90,.9);text-align:center;padding:16px}
+h1{margin:0;font-size:40px;line-height:1;color:var(--yl);text-shadow:0 4px 0 #000}
+p{margin:0;max-width:340px;font-size:17px}
+button{font:inherit;font-weight:800;font-size:20px;color:#fff;background:var(--bl);border:4px solid #000;border-radius:6px;padding:2px 20px;min-width:250px;box-shadow:0 4px 0 #000}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #000}
+button:focus-visible{outline:3px solid var(--yl);outline-offset:3px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud"><div id="row"><span id="lv"></span><span id="sc"></span></div><div id="q"></div></div>
+<div id="msg"></div>
+<div id="ov"></div>
+<script>
+// ===== EDIT COUNTRIES HERE: "CODE Name" (2-letter country code, then the name) =====
+const GEO={
+asean:"MY Malaysia,SG Singapore,ID Indonesia,BN Brunei,TH Thailand,PH Philippines,VN Vietnam,KH Cambodia,LA Laos,MM Myanmar,TL Timor-Leste",
+asia:"JP Japan,KR South Korea,CN China,IN India,PK Pakistan,BD Bangladesh,LK Sri Lanka,NP Nepal,SA Saudi Arabia,AE UAE,TR Turkey,IR Iran,IQ Iraq,JO Jordan,QA Qatar,KW Kuwait,OM Oman,MV Maldives,AF Afghanistan,KZ Kazakhstan,MN Mongolia,PS Palestine",
+eu:"GB United Kingdom,FR France,DE Germany,IT Italy,ES Spain,PT Portugal,NL Netherlands,BE Belgium,CH Switzerland,AT Austria,SE Sweden,NO Norway,DK Denmark,FI Finland,IS Iceland,IE Ireland,PL Poland,GR Greece,UA Ukraine,RU Russia,CZ Czechia,HU Hungary,RO Romania,HR Croatia",
+am:"US USA,CA Canada,MX Mexico,BR Brazil,AR Argentina,CL Chile,CO Colombia,PE Peru,CU Cuba,JM Jamaica,VE Venezuela,EC Ecuador,UY Uruguay,PA Panama,CR Costa Rica",
+af:"EG Egypt,ZA South Africa,NG Nigeria,KE Kenya,MA Morocco,ET Ethiopia,GH Ghana,TZ Tanzania,DZ Algeria,SN Senegal,AU Australia,NZ New Zealand,FJ Fiji,PG Papua New Guinea"};
+const parse=s=>s.split(',').map(x=>[x.slice(0,2),x.slice(3)]);
+const fl=c=>String.fromCodePoint(...[...c].map(ch=>127397+ch.charCodeAt(0)));
+try{document.fonts.load('48px "Noto Color Emoji"',String.fromCodePoint(...Array.from({length:26},(_,i)=>127462+i)))}catch(e){}
+const R=n=>Math.floor(Math.random()*n);
+function mat(){const t=R(4);let q,h,r;
+if(t==0){const a=1+R(10),b=1+R(20-a);q=a+" + "+b+" = ?";r=a+b}
+else if(t==1){const a=5+R(16),b=1+R(a-1);q=a+" - "+b+" = ?";r=a-b}
+else if(t==2){r=2+R(8);q="How many apples?";h="🍎".repeat(r)+"<br>"+q}
+else{const a=1+R(18);q="What comes after "+a+"?";r=a+1}
+const w=new Set();while(w.size<2){const x=r+R(7)-3;if(x!==r&&x>=0)w.add(x)}
+return{h:h||q,q,a:[""+r,...[...w].map(String)],n:""+r}}
+function item(){if(topic=='mat')return mat();
+if(pi>=pool.length){pool=shuf(CL);pi=0}
+const c=pool[pi++],o=shuf(CL.filter(x=>x!==c)).slice(0,2);
+if(Math.random()<.5)return{h:'<div style="font-size:58px;line-height:1.1">'+fl(c[0])+'</div>Which country is this?',q:'Which country has this flag?',a:[c[1],o[0][1],o[1][1]],n:c[1],k:c[0]};
+return{h:'Find the flag of <b>'+c[1]+'</b>',q:'Find the flag of '+c[1],a:[fl(c[0]),fl(o[0][0]),fl(o[1][0])],n:c[1],k:c[0],f:1}}
+// =================================================================================
+const cv=document.getElementById('c'),g=cv.getContext('2d'),$=id=>document.getElementById(id);
+let W,H,yH,yP,sB;
+function rs(){const d=devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);yH=H*.36;yP=H*.86;sB=(H-yH)/(yP-yH)}
+addEventListener('resize',rs);rs();
+const sc=d=>1/(1+d*6),Y=d=>yH+(yP-yH)*sc(d),X=(l,d)=>W/2+l*W*.26*sc(d);
+let topic='asean',CL=[],st='menu',score=0,lives=3,lane=0,px=0,off=0,speed=.14,gate=null,coins=[],streak=0,AC=null,qt='',pool=[],pi=0,shake=0,hurt=0,hop=0,fb=0,parts=[];
+function shuf(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=R(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
+let VO=null;function pv(){try{const v=speechSynthesis.getVoices();VO=v.find(x=>/en[-_]US/i.test(x.lang)&&/google|natural|enhanced/i.test(x.name))||v.find(x=>/en[-_](US|GB)/i.test(x.lang))||null}catch(e){}}
+try{pv();speechSynthesis.onvoiceschanged=pv}catch(e){}
+function say1(t,r){const u=new SpeechSynthesisUtterance(t);u.lang='en-US';if(VO)u.voice=VO;u.rate=r;u.pitch=1;u.volume=1;speechSynthesis.speak(u)}
+function speak(t){try{speechSynthesis.cancel();const s=t.replace('+',' plus ').replace(' - ',' minus ').replace('=',' equals ').replace(/[^\p{L}\p{N}\s?'-]/gu,'');setTimeout(()=>say1(s,.8),120)}catch(e){}}
+function sayName(n){try{speechSynthesis.cancel();setTimeout(()=>{say1(n,.7);say1('Say it with me. '+n,.7)},300)}catch(e){}}
+function nm(){return gate.k?'<br><span style="font-size:34px">'+fl(gate.k)+' '+gate.n+'</span>':'<br>'+gate.n}
+function tone(f,d,ty,dl){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),v=AC.createGain(),t=AC.currentTime+(dl||0);o.type=ty||'square';o.frequency.value=f;v.gain.setValueAtTime(.04,t);v.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(v);v.connect(AC.destination);o.start(t);o.stop(t+d)}catch(e){}}
+function newGate(){const it=item();gate={d:1.05,ans:shuf(it.a),c:it.a[0],n:it.n,k:it.k,f:it.f,done:false};qt=it.q;$('q').innerHTML='🔊 '+it.h;speak(it.q);
+const cl=R(3)-1;for(let i=0;i<5;i++)coins.push({l:cl,d:1.6+i*.1,got:false})}
+function hud(){$('lv').textContent='❤️'.repeat(Math.max(lives,0));$('sc').textContent='Score '+score}
+function start(t){topic=t;CL=t=='all'?Object.values(GEO).flatMap(parse):t=='mat'?[]:parse(GEO[t]);score=0;lives=3;lane=0;px=0;speed=.14;pool=shuf(CL);pi=0;parts=[];coins=[];streak=0;tone(520,.12);st='play';$('ov').style.display='none';$('hud').style.display='block';hud();newGate()}
+function menu(over){st='menu';$('hud').style.display='none';$('ov').style.display='flex';
+const L=[['asean','ASEAN Flags (easy)'],['asia','Asia'],['eu','Europe'],['am','Americas'],['af','Africa & Oceania'],['all','World Mix'],['mat','Maths']];
+$('ov').innerHTML=(over?'<h1>Game Over</h1><p>Your score: <b>'+score+'</b></p>':'<h1>Flag Runner</h1><p>Run down the bridge and pick the lane with the right answer!</p>')+
+'<p>Tap a lane (left, middle or right) to pick your answer. Grab the coins! Tap the question box to hear it again.</p>'+L.map(x=>'<button data-t="'+x[0]+'">'+x[1]+'</button>').join('');
+document.querySelectorAll('#ov button').forEach(b=>b.onclick=()=>start(b.dataset.t))}
+function setLane(l){if(st!='play')return;lane=Math.max(-1,Math.min(1,l));if(gate&&!gate.done)gate.go=true}
+function move(dx){setLane(lane+dx)}
+$('q').onclick=()=>speak(qt);
+cv.addEventListener('pointerdown',e=>setLane(Math.min(2,Math.floor(e.clientX/W*3))-1));
+addEventListener('keydown',e=>{if(e.key=='ArrowLeft')move(-1);if(e.key=='ArrowRight')move(1)});
+function say(t,c,s){const m=$('msg');m.innerHTML=t;m.style.color=c;fb=s||.9}
+function box(x,y,w,h,c,top){g.fillStyle=c;g.fillRect(x-w/2,y-h,w,h);g.fillStyle=top;g.fillRect(x-w/2,y-h-h*.18,w,h*.18);g.strokeStyle='#000';g.lineWidth=Math.max(1,w*.02);g.strokeRect(x-w/2,y-h-h*.18,w,h*1.18)}
+function draw(now){
+g.save();if(shake>0){g.translate((Math.random()-.5)*14*shake,0);shake-=.05}
+const cx=W/2,hw=W*.42,sk=g.createLinearGradient(0,0,0,yH);sk.addColorStop(0,'#4aa8ff');sk.addColorStop(1,'#c4e8ff');g.fillStyle=sk;g.fillRect(0,0,W,H);
+g.fillStyle='#fff';[[.1,.06,.22],[.55,.13,.28],[.8,.03,.18]].forEach((c,i)=>{const x=((c[0]*W+now*.012*(i+1))%(W*1.4))-W*.2,w=c[2]*W;g.fillRect(x,c[1]*H,w,H*.03);g.fillRect(x+w*.15,c[1]*H-H*.02,w*.5,H*.03)});
+g.fillStyle='#4b974b';g.fillRect(0,yH,W,H-yH);
+g.fillStyle='#5aa85a';for(let i=0;i<14;i++){const d=(((i/14-off)%1)+1)%1,s=sc(d),y=Y(d);for(let k=-9;k<=9;k++)g.fillRect(cx+k*W*.14*s-W*.02*s,y,W*.04*s,W*.012*s)}
+g.fillStyle='#a3a2a5';g.beginPath();g.moveTo(cx,yH);g.lineTo(cx+hw*sB,H);g.lineTo(cx-hw*sB,H);g.fill();
+g.strokeStyle='#4d4d50';g.lineWidth=5;[-1,1].forEach(k=>{g.beginPath();g.moveTo(cx,yH);g.lineTo(cx+k*hw*sB,H);g.stroke()});
+g.fillStyle='#b8b7ba';for(let i=0;i<14;i++){const d=(((i/14-off)%1)+1)%1,s=sc(d),y=Y(d);for(let k=-3;k<=3;k++)g.fillRect(cx+k*W*.13*s-W*.02*s,y,W*.04*s,W*.012*s)}
+const tr=[];for(let i=0;i<6;i++)tr.push((((i/6-off)%1)+1)%1);tr.sort((a,b)=>b-a);
+tr.forEach(d=>[-1,1].forEach(k=>{const s=sc(d),x=cx+k*W*.6*s,y=Y(d),w=W*.04*s;g.fillStyle='#7c5c46';g.fillRect(x-w/2,y-W*.14*s,w,W*.14*s);g.fillStyle='#2d7a2d';g.fillRect(x-w*1.8,y-W*.26*s,w*3.6,W*.13*s);g.strokeStyle='#000';g.lineWidth=Math.max(1,2*s);g.strokeRect(x-w*1.8,y-W*.26*s,w*3.6,W*.13*s)}));
+if(gate){const d=Math.max(gate.d,0),s=sc(d),y=Y(d),w=W*.22*s,h=Math.max(18,W*.17*s),cols=[['#c4281c','#e8574c'],['#0d69ac','#3a95d6'],['#d9a800','#f5cd30']];
+gate.ans.forEach((a,i)=>{const x=X(i-1,d);box(x,y,w,h,cols[i][0],cols[i][1]);if(gate.done&&(i==gate.ans.indexOf(gate.c)||i==gate.pk)){g.strokeStyle=i==gate.ans.indexOf(gate.c)?'#2eea4a':'#ff3b3b';g.lineWidth=Math.max(3,8*s);g.strokeRect(x-w/2,y-h*1.18,w,h*1.18)}g.fillStyle=cols[i][1];for(let k=-1;k<=1;k+=2)g.fillRect(x+k*w*.22-w*.06,y-h-h*.18-w*.04,w*.12,w*.05);
+g.textAlign='center';g.textBaseline='middle';g.font='800 '+Math.max(10,(gate.f?50:26)*s)+'px "Baloo 2","Noto Color Emoji",sans-serif';if(!gate.f){g.lineWidth=Math.max(2,5*s);g.strokeStyle='#000';g.strokeText(a,x,y-h*.5,w*.9)}g.fillStyle='#fff';g.fillText(a,x,y-h*.5,w*.9)})}
+coins.filter(c=>c.d<1.2&&c.d>0).sort((a,b)=>b.d-a.d).forEach(c=>{const s=sc(c.d),x=X(c.l,c.d),y=Y(c.d)-W*.05*s,r=W*.035*s,k=Math.abs(Math.cos(now/220));g.fillStyle='#f5cd30';g.fillRect(x-r*k,y-r,r*2*k,r*2);g.strokeStyle='#000';g.lineWidth=Math.max(1,2*s);g.strokeRect(x-r*k,y-r,r*2*k,r*2)});
+parts.forEach(p=>{g.fillStyle=p.c;g.fillRect(p.x,p.y,p.s,p.s)});
+// character: yellow hoodie, brown hair, headphones, brown pants, yellow shoes (back view)
+const u=W*.06,ax=X(px,0),ay=yP+u*1.1-Math.sin(Math.min(1,hop)*Math.PI)*u*1.4,sw=Math.sin(now/170)*u*.28,run=st=='play';
+g.save();g.translate(ax,ay);if(hurt>0)g.rotate(Math.sin(now/40)*.25);
+const P=(x,y,w,h,c,r)=>{g.fillStyle=c;g.beginPath();g.roundRect(x,y,w,h,r||u*.1);g.fill();g.strokeStyle='rgba(60,30,0,.55)';g.lineWidth=2;g.stroke()};
+const l1=run?-sw:0,l2=run?sw:0;
+P(-u*.58,u*.5+l1,u*.52,u*.85,'#9a5b2e');P(u*.06,u*.5+l2,u*.52,u*.85,'#9a5b2e');
+P(-u*.64,u*1.2+l1,u*.62,u*.3,'#ffc928',u*.15);P(u*.02,u*1.2+l2,u*.62,u*.3,'#ffc928',u*.15);
+P(-u*.64,u*1.42+l1,u*.62,u*.08,'#fff',0);P(u*.02,u*1.42+l2,u*.62,u*.08,'#fff',0);
+P(-u*.98,-u*.45+l2,u*.4,u*.8,hurt>0?'#ff7a5a':'#ffb21e');P(u*.58,-u*.45+l1,u*.4,u*.8,hurt>0?'#ff7a5a':'#ffb21e');
+P(-u*.96,u*.3+l2,u*.34,u*.28,'#f1c9a0');P(u*.62,u*.3+l1,u*.34,u*.28,'#f1c9a0');
+P(-u*.62,-u*.55,u*1.24,u*1.1,hurt>0?'#ff7a5a':'#ffb21e',u*.18);
+P(-u*.62,u*.42,u*1.24,u*.13,'#fff',0);P(-u*.45,-u*.7,u*.9,u*.34,'#f09a10',u*.15);
+P(-u*.5,-u*1.5,u*1,u*.9,'#f1c9a0',u*.15);
+P(-u*.58,-u*1.7,u*1.16,u*.95,'#6b3a1a',u*.25);P(-u*.4,-u*1.88,u*.95,u*.3,'#7d4620',u*.15);
+P(-u*.8,-u*1.45,u*.3,u*.55,'#ffd21f',u*.15);P(u*.5,-u*1.45,u*.3,u*.55,'#ffd21f',u*.15);
+P(-u*.6,-u*1.75,u*1.2,u*.12,'#ffd21f',u*.05);
+g.restore();g.restore()}
+let last=0;
+function loop(now){const dt=Math.min((now-last)/1000,.05);last=now;
+px+=(lane-px)*Math.min(1,dt*14);if(fb>0){fb-=dt;if(fb<=0)$('msg').textContent=''}if(hurt>0)hurt-=dt;if(hop>0)hop+=dt*2.2;if(hop>1)hop=0;
+parts.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=500*dt});parts=parts.filter(p=>p.y<H);
+if(st=='play'&&gate){off=(off+dt*speed*.9)%1;gate.d-=dt*speed*(gate.done?3:1);coins.forEach(c=>{c.d-=dt*speed;if(!c.got&&c.d<=.03&&c.d>-.1&&Math.round(px)===c.l){c.got=true;score++;tone(1200,.08);hud()}});coins=coins.filter(c=>c.d>-.3&&!c.got);
+if(!gate.done&&(gate.d<=.02||gate.go)){gate.done=true;gate.pk=lane+1;const ok=gate.ans[lane+1]===gate.c;
+if(ok){streak++;score+=10;speed=Math.min(.22,speed+.006);hop=.01;tone(660,.12);tone(880,.18,'square',.12);say((streak%3==0?'COMBO! +15':'CORRECT! +10')+nm(),'#f5cd30',4);if(streak%3==0)score+=5;if(gate.k)sayName(gate.n);else speak(gate.n);for(let i=0;i<24;i++)parts.push({x:X(px,0),y:yP,vx:(Math.random()-.5)*400,vy:-Math.random()*450-100,s:6+Math.random()*8,c:['#c4281c','#0d69ac','#f5cd30','#4b974b'][i%4]})}
+else{streak=0;lives--;shake=1;hurt=.8;tone(180,.35,'sawtooth');say('Oof!'+nm(),'#ff5a4d',4);if(gate.k)sayName(gate.n);else speak('It is '+gate.n)}hud();
+if(lives<=0){st='end';setTimeout(()=>{$('msg').textContent='';menu(true)},1400)}}
+if(gate.done)gate.w=(gate.w||0)+dt;if(gate.d<-.25&&st=='play'&&(!(window.speechSynthesis&&speechSynthesis.speaking)||gate.w>8))newGate()}
+draw(now);requestAnimationFrame(loop)}
+menu(false);requestAnimationFrame(loop);
+</script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
+</body>
+</html>
