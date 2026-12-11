@@ -10,10 +10,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Noto+Color+Emoji&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#4aa8ff;--yl:#f5cd30;--bl:#0d69ac;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-html,body{height:100%;margin:0;background:var(--bg);color:#fff;font-family:'Baloo 2',system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none}
+html,body{height:100%;margin:0;background:var(--bg);color:#fff;font-family:'Baloo 2','Noto Color Emoji',system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none}
 canvas{display:block;width:100%;height:100%}
 #hud{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);padding:10px 12px;pointer-events:none;display:none}
 #row{display:flex;justify-content:space-between;font-size:22px;font-weight:800;text-shadow:0 2px 0 #000}
@@ -42,6 +42,7 @@ am:"US USA,CA Canada,MX Mexico,BR Brazil,AR Argentina,CL Chile,CO Colombia,PE Pe
 af:"EG Egypt,ZA South Africa,NG Nigeria,KE Kenya,MA Morocco,ET Ethiopia,GH Ghana,TZ Tanzania,DZ Algeria,SN Senegal,AU Australia,NZ New Zealand,FJ Fiji,PG Papua New Guinea"};
 const parse=s=>s.split(',').map(x=>[x.slice(0,2),x.slice(3)]);
 const fl=c=>String.fromCodePoint(...[...c].map(ch=>127397+ch.charCodeAt(0)));
+try{document.fonts.load('48px "Noto Color Emoji"',String.fromCodePoint(...Array.from({length:26},(_,i)=>127462+i)))}catch(e){}
 const R=n=>Math.floor(Math.random()*n);
 function mat(){const t=R(4);let q,h,r;
 if(t==0){const a=1+R(10),b=1+R(20-a);q=a+" + "+b+" = ?";r=a+b}
@@ -63,22 +64,22 @@ addEventListener('resize',rs);rs();
 const sc=d=>1/(1+d*6),Y=d=>yH+(yP-yH)*sc(d),X=(l,d)=>W/2+l*W*.26*sc(d);
 let topic='asean',CL=[],st='menu',score=0,lives=3,lane=0,px=0,off=0,speed=.14,gate=null,coins=[],streak=0,AC=null,qt='',pool=[],pi=0,shake=0,hurt=0,hop=0,fb=0,parts=[];
 function shuf(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=R(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
-let VO=null;function pv(){try{const v=speechSynthesis.getVoices();VO=v.find(x=>/en[-_]US/i.test(x.lang)&&/google|natural|enhanced/i.test(x.name))||v.find(x=>/en[-_](US|GB)/i.test(x.lang))||null}catch(e){}}
+let VO=null;function pv(){try{const v=speechSynthesis.getVoices();VO=v.find(x=>x.localService&&/en[-_]US/i.test(x.lang))||v.find(x=>x.localService&&/^en/i.test(x.lang))||null}catch(e){}}
 try{pv();speechSynthesis.onvoiceschanged=pv}catch(e){}
-function say1(t,r){const u=new SpeechSynthesisUtterance(t);u.lang='en-US';if(VO)u.voice=VO;u.rate=r;u.pitch=1;u.volume=1;speechSynthesis.speak(u)}
+function say1(t,r){const u=new SpeechSynthesisUtterance(t);u.lang='en-US';if(VO)u.voice=VO;u.rate=r;u.pitch=1;u.volume=1;try{speechSynthesis.resume()}catch(e){}speechSynthesis.speak(u)}
 function speak(t){try{speechSynthesis.cancel();const s=t.replace('+',' plus ').replace(' - ',' minus ').replace('=',' equals ').replace(/[^\p{L}\p{N}\s?'-]/gu,'');setTimeout(()=>say1(s,.8),120)}catch(e){}}
 function sayName(n){try{speechSynthesis.cancel();setTimeout(()=>{say1(n,.7);say1('Say it with me. '+n,.7)},300)}catch(e){}}
 function nm(){return gate.k?'<br><span style="font-size:34px">'+fl(gate.k)+' '+gate.n+'</span>':'<br>'+gate.n}
-function tone(f,d,ty,dl){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),v=AC.createGain(),t=AC.currentTime+(dl||0);o.type=ty||'square';o.frequency.value=f;v.gain.setValueAtTime(.04,t);v.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(v);v.connect(AC.destination);o.start(t);o.stop(t+d)}catch(e){}}
+function tone(f,d,ty,dl){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state=='suspended')AC.resume();const o=AC.createOscillator(),v=AC.createGain(),t=AC.currentTime+(dl||0);o.type=ty||'square';o.frequency.value=f;v.gain.setValueAtTime(.04,t);v.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(v);v.connect(AC.destination);o.start(t);o.stop(t+d)}catch(e){}}
 function newGate(){const it=item();gate={d:1.05,ans:shuf(it.a),c:it.a[0],n:it.n,k:it.k,f:it.f,done:false};qt=it.q;$('q').innerHTML='🔊 '+it.h;speak(it.q);
 const cl=R(3)-1;for(let i=0;i<5;i++)coins.push({l:cl,d:1.6+i*.1,got:false})}
 function hud(){$('lv').textContent='❤️'.repeat(Math.max(lives,0));$('sc').textContent='Score '+score}
-function start(t){topic=t;CL=t=='all'?Object.values(GEO).flatMap(parse):t=='mat'?[]:parse(GEO[t]);score=0;lives=3;lane=0;px=0;speed=.14;pool=shuf(CL);pi=0;parts=[];coins=[];streak=0;tone(520,.12);st='play';$('ov').style.display='none';$('hud').style.display='block';hud();newGate()}
+function start(t){topic=t;CL=t=='all'?Object.values(GEO).flatMap(parse):t=='mat'?[]:parse(GEO[t]);score=0;lives=3;lane=0;px=0;speed=.14;pool=shuf(CL);pi=0;parts=[];coins=[];streak=0;tone(520,.12);try{speechSynthesis.speak(new SpeechSynthesisUtterance(''))}catch(e){}st='play';$('ov').style.display='none';$('hud').style.display='block';hud();newGate()}
 function menu(over){st='menu';$('hud').style.display='none';$('ov').style.display='flex';
-const L=[['asean','ASEAN Flags (easy)'],['asia','Asia'],['eu','Europe'],['am','Americas'],['af','Africa & Oceania'],['all','World Mix'],['mat','Maths']];
+const L=[['asean','ASEAN Flags (easy)'],['asia','Asia'],['eu','Europe'],['am','Americas'],['af','Africa & Oceania'],['all','World Mix'],['mat','Maths'],['test','🔊 Test sound']];
 $('ov').innerHTML=(over?'<h1>Game Over</h1><p>Your score: <b>'+score+'</b></p>':'<h1>Flag Runner</h1><p>Run down the bridge and pick the lane with the right answer!</p>')+
 '<p>Tap a lane (left, middle or right) to pick your answer. Grab the coins! Tap the question box to hear it again.</p>'+L.map(x=>'<button data-t="'+x[0]+'">'+x[1]+'</button>').join('');
-document.querySelectorAll('#ov button').forEach(b=>b.onclick=()=>start(b.dataset.t))}
+document.querySelectorAll('#ov button').forEach(b=>b.onclick=()=>b.dataset.t=='test'?(tone(660,.15),sayName('Malaysia')):start(b.dataset.t))}
 function setLane(l){if(st!='play')return;lane=Math.max(-1,Math.min(1,l));if(gate&&!gate.done)gate.go=true}
 function move(dx){setLane(lane+dx)}
 $('q').onclick=()=>speak(qt);
@@ -99,7 +100,7 @@ const tr=[];for(let i=0;i<6;i++)tr.push((((i/6-off)%1)+1)%1);tr.sort((a,b)=>b-a)
 tr.forEach(d=>[-1,1].forEach(k=>{const s=sc(d),x=cx+k*W*.6*s,y=Y(d),w=W*.04*s;g.fillStyle='#7c5c46';g.fillRect(x-w/2,y-W*.14*s,w,W*.14*s);g.fillStyle='#2d7a2d';g.fillRect(x-w*1.8,y-W*.26*s,w*3.6,W*.13*s);g.strokeStyle='#000';g.lineWidth=Math.max(1,2*s);g.strokeRect(x-w*1.8,y-W*.26*s,w*3.6,W*.13*s)}));
 if(gate){const d=Math.max(gate.d,0),s=sc(d),y=Y(d),w=W*.22*s,h=Math.max(18,W*.17*s),cols=[['#c4281c','#e8574c'],['#0d69ac','#3a95d6'],['#d9a800','#f5cd30']];
 gate.ans.forEach((a,i)=>{const x=X(i-1,d);box(x,y,w,h,cols[i][0],cols[i][1]);if(gate.done&&(i==gate.ans.indexOf(gate.c)||i==gate.pk)){g.strokeStyle=i==gate.ans.indexOf(gate.c)?'#2eea4a':'#ff3b3b';g.lineWidth=Math.max(3,8*s);g.strokeRect(x-w/2,y-h*1.18,w,h*1.18)}g.fillStyle=cols[i][1];for(let k=-1;k<=1;k+=2)g.fillRect(x+k*w*.22-w*.06,y-h-h*.18-w*.04,w*.12,w*.05);
-g.textAlign='center';g.textBaseline='middle';g.font='800 '+Math.max(10,(gate.f?50:26)*s)+'px "Baloo 2",sans-serif';if(!gate.f){g.lineWidth=Math.max(2,5*s);g.strokeStyle='#000';g.strokeText(a,x,y-h*.5,w*.9)}g.fillStyle='#fff';g.fillText(a,x,y-h*.5,w*.9)})}
+g.textAlign='center';g.textBaseline='middle';g.font='800 '+Math.max(10,(gate.f?50:26)*s)+'px "Baloo 2","Noto Color Emoji",sans-serif';if(!gate.f){g.lineWidth=Math.max(2,5*s);g.strokeStyle='#000';g.strokeText(a,x,y-h*.5,w*.9)}g.fillStyle='#fff';g.fillText(a,x,y-h*.5,w*.9)})}
 coins.filter(c=>c.d<1.2&&c.d>0).sort((a,b)=>b.d-a.d).forEach(c=>{const s=sc(c.d),x=X(c.l,c.d),y=Y(c.d)-W*.05*s,r=W*.035*s,k=Math.abs(Math.cos(now/220));g.fillStyle='#f5cd30';g.fillRect(x-r*k,y-r,r*2*k,r*2);g.strokeStyle='#000';g.lineWidth=Math.max(1,2*s);g.strokeRect(x-r*k,y-r,r*2*k,r*2)});
 parts.forEach(p=>{g.fillStyle=p.c;g.fillRect(p.x,p.y,p.s,p.s)});
 // character: yellow hoodie, brown hair, headphones, brown pants, yellow shoes (back view)
